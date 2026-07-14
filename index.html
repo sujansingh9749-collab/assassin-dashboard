@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="hacker">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASSASSIN</title>
+    <style>
+        :root {
+            --bg: #0a0f0a;
+            --panel: #0d140d;
+            --border: #1a3a1a;
+            --primary: #00ff41;
+            --primary-dim: #00cc33;
+            --accent: #00ff41;
+            --text: #b3ffb3;
+            --dim: #4d804d;
+            --glow: rgba(0, 255, 65, 0.3);
+            --font: 'Courier New', monospace;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+        /* স্ক্যানলাইন ওভারলে */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,255,0,.03) 2px, rgba(0,255,0,.03) 4px);
+            pointer-events: none;
+            z-index: 999;
+        }
+        .header {
+            background: var(--panel);
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid var(--primary);
+            flex-wrap: wrap;
+            gap: 6px;
+            box-shadow: 0 0 20px var(--glow);
+        }
+        .header h1 {
+            font-size: 18px;
+            color: var(--primary);
+            text-shadow: 0 0 10px var(--glow), 0 0 20px var(--glow);
+            letter-spacing: 3px;
+            animation: flicker 3s infinite;
+        }
+        @keyframes flicker {
+            0%, 100% { opacity: 1; }
+            92% { opacity: 1; }
+            93% { opacity: 0.8; }
+            94% { opacity: 1; }
+            96% { opacity: 0.9; }
+            97% { opacity: 1; }
+        }
+        .agent-tabs {
+            display: flex;
+            gap: 4px;
+            background: var(--bg);
+            padding: 3px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+        .agent-tab {
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--dim);
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            font-family: var(--font);
+            transition: all .2s;
+        }
+        .agent-tab.active {
+            background: var(--primary);
+            color: #000;
+            border-color: var(--primary);
+            box-shadow: 0 0 10px var(--glow);
+        }
+        .controls { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+        .btn {
+            padding: 5px 10px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+            background: rgba(0,255,65,.05);
+            color: var(--primary);
+            cursor: pointer;
+            font-size: 10px;
+            font-family: var(--font);
+            white-space: nowrap;
+            transition: all .2s;
+        }
+        .btn:hover { background: var(--primary); color: #000; border-color: var(--primary); box-shadow: 0 0 10px var(--glow); }
+        .toggle { display: flex; align-items: center; gap: 4px; font-size: 10px; }
+        .switch { width: 30px; height: 18px; background: var(--border); border-radius: 4px; cursor: pointer; position: relative; }
+        .switch.on { background: var(--primary); box-shadow: 0 0 8px var(--glow); }
+        .switch::after { content: ''; position: absolute; width: 14px; height: 14px; background: #000; border-radius: 2px; top: 2px; left: 2px; transition: .2s; }
+        .switch.on::after { left: 14px; }
+        .main { flex: 1; display: flex; overflow: hidden; }
+        .panel { flex: 1; display: flex; flex-direction: column; border-right: 1px solid var(--border); min-width: 0; }
+        .panel.hidden { display: none; }
+        .panel-header {
+            padding: 8px 12px;
+            background: var(--panel);
+            font-size: 12px;
+            font-weight: 700;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--primary);
+        }
+        .chat { flex: 1; overflow-y: auto; padding: 10px; }
+        .msg {
+            margin-bottom: 8px;
+            padding: 8px 12px;
+            border-radius: 4px;
+            max-width: 92%;
+            font-size: 12px;
+            line-height: 1.5;
+            animation: fadeIn .3s;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+        .user { background: rgba(0,255,65,.1); margin-left: auto; border: 1px solid rgba(0,255,65,.3); }
+        .ai { background: rgba(0,0,0,.5); border: 1px solid var(--border); }
+        .ai.claude-msg { border-left: 3px solid var(--primary); }
+        .ai.hermes-msg { border-left: 3px solid var(--primary-dim); }
+        .input-row { display: flex; gap: 4px; padding: 8px; background: var(--panel); border-top: 1px solid var(--border); }
+        .input-row input {
+            flex: 1;
+            padding: 8px 12px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+            background: rgba(0,255,65,.03);
+            color: var(--primary);
+            font-size: 12px;
+            font-family: var(--font);
+            outline: none;
+        }
+        .input-row input:focus { border-color: var(--primary); box-shadow: 0 0 8px var(--glow); }
+        .orchestrator { padding: 8px 12px; background: var(--panel); border-top: 2px solid var(--primary); display: flex; gap: 6px; align-items: center; }
+        .orchestrator input { flex: 1; padding: 8px 12px; border-radius: 4px; border: 1px solid var(--primary); background: rgba(0,255,65,.03); color: var(--primary); font-size: 12px; font-family: var(--font); outline: none; }
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.9); z-index: 200; align-items: center; justify-content: center; }
+        .modal.show { display: flex; }
+        .modal-box { background: var(--panel); border: 2px solid var(--primary); border-radius: 8px; padding: 20px; max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto; box-shadow: 0 0 30px var(--glow); }
+        .modal-box h3 { margin-bottom: 12px; color: var(--primary); text-transform: uppercase; letter-spacing: 2px; }
+        .modal-box input, .modal-box select, .modal-box textarea {
+            width: 100%; padding: 8px; margin-bottom: 8px; border-radius: 4px;
+            border: 1px solid var(--border); background: rgba(0,255,65,.03);
+            color: var(--primary); font-size: 12px; font-family: var(--font);
+        }
+        .token-bar { height: 4px; background: var(--border); border-radius: 2px; margin: 4px 0; }
+        .token-bar-fill { height: 100%; background: var(--primary); border-radius: 2px; transition: width .3s; box-shadow: 0 0 5px var(--glow); }
+        pre code { background: rgba(0,255,65,.05); padding: 8px; border-radius: 4px; display: block; overflow-x: auto; color: var(--primary); font-size: 11px; border: 1px solid var(--border); }
+        .dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; padding: 8px; }
+        .stat-card { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; padding: 12px; text-align: center; }
+        .stat-card h4 { font-size: 10px; color: var(--dim); margin-bottom: 4px; text-transform: uppercase; }
+        .stat-card .val { font-size: 20px; font-weight: 800; color: var(--primary); text-shadow: 0 0 8px var(--glow); }
+        .template-list { display: flex; flex-wrap: wrap; gap: 6px; }
+        .template-chip { padding: 6px 12px; border-radius: 4px; border: 1px solid var(--border); cursor: pointer; font-size: 11px; font-family: var(--font); color: var(--primary); }
+        .template-chip:hover { background: var(--primary); color: #000; border-color: var(--primary); }
+        #terminal { background: #000; color: var(--primary); font-family: var(--font); padding: 10px; height: 150px; overflow-y: auto; font-size: 11px; border: 1px solid var(--border); }
+        #terminal input { background: transparent; border: none; color: var(--primary); outline: none; width: 100%; font-family: var(--font); font-size: 11px; }
+        .lang-flags { display: flex; gap: 4px; }
+        .lang-flags span { cursor: pointer; font-size: 16px; }
+        select.btn { background: rgba(0,255,65,.05); }
+        @media (max-width: 768px) { .main { flex-direction: column; } }
+    </style>
+</head>
+<body>
+<!-- ═══════════════ HEADER ═══════════════ -->
+<div class="header">
+    <h1>⚡ ASSASSIN</h1>
+    <div class="agent-tabs">
+        <button class="agent-tab active" onclick="switchView('split')">👥 DUAL</button>
+        <button class="agent-tab" onclick="switchView('claude')">🤖 CLAUDE</button>
+        <button class="agent-tab" onclick="switchView('hermes')">🔮 HERMES</button>
+        <button class="agent-tab" onclick="switchView('dashboard')">📊 SYS</button>
+    </div>
+    <div class="controls">
+        <div class="toggle"><span>PROXY</span><div class="switch on" id="proxy-switch" onclick="toggleProxy()"></div></div>
+        <button class="btn" onclick="openModal('template-modal')">📝</button>
+        <button class="btn" onclick="openModal('api-modal')">🔑</button>
+        <button class="btn" onclick="openModal('schedule-modal')">⏰</button>
+        <button class="btn" onclick="openModal('plugin-modal')">🔌</button>
+        <button class="btn" onclick="openModal('git-modal')">🔗</button>
+        <button class="btn" onclick="saveChat()">💾</button>
+        <button class="btn" onclick="loadChat()">📂</button>
+        <button class="btn" onclick="exportPDF()">📄</button>
+        <button class="btn" onclick="document.getElementById('file-input').click()">📷</button>
+        <input type="file" id="file-input" style="display:none" onchange="uploadMedia(this)" multiple>
+        <input type="file" id="audio-input" style="display:none" accept="audio/*" onchange="uploadAudio(this)">
+        <button class="btn" onclick="document.getElementById('audio-input').click()">🎵</button>
+        <button class="btn" onclick="togglePreview()">👁</button>
+        <button class="btn" id="mic-btn" onclick="startVoice()">🎤</button>
+        <button class="btn" onclick="speakLast()">🔊</button>
+        <select id="model-select" class="btn" onchange="changeModel(this.value)">
+            <option value="qwen2.5-coder:32b">32B</option>
+            <option value="qwen2.5-coder:14b">14B</option>
+            <option value="qwen2.5-coder:7b">7B</option>
+        </select>
+        <div class="lang-flags">
+            <span onclick="setLang('en')" title="EN">🇬🇧</span>
+            <span onclick="setLang('bn')" title="BN">🇧🇩</span>
+            <span onclick="setLang('hi')" title="HI">🇮🇳</span>
+            <span onclick="setLang('es')" title="ES">🇪🇸</span>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════ MAIN PANELS ═══════════════ -->
+<div class="main" id="main-container">
+    <!-- Claude Panel -->
+    <div class="panel" id="claude-panel">
+        <div class="panel-header">🤖 CLAUDE CODE <span class="badge">PROXY · <span id="claude-status">🟢</span></span></div>
+        <div class="chat" id="claude-chat"></div>
+        <div class="input-row">
+            <input id="claude-input" type="text" placeholder="> Enter command for Claude..." onkeydown="if(event.key==='Enter')sendToAgent('claude')">
+            <button class="btn" onclick="sendToAgent('claude')">EXEC</button>
+            <button class="btn" onclick="chainAgents()">🔗 CHAIN</button>
+        </div>
+    </div>
+
+    <!-- Hermes Panel -->
+    <div class="panel" id="hermes-panel">
+        <div class="panel-header">🔮 HERMES AGENT <span class="badge">DIRECT · <span id="hermes-status">🟢</span></span></div>
+        <div class="chat" id="hermes-chat"></div>
+        <div class="input-row">
+            <input id="hermes-input" type="text" placeholder="> Enter command for Hermes..." onkeydown="if(event.key==='Enter')sendToAgent('hermes')">
+            <button class="btn" onclick="sendToAgent('hermes')">EXEC</button>
+        </div>
+    </div>
+
+    <!-- Dashboard Panel -->
+    <div class="panel hidden" id="dashboard-panel">
+        <div class="panel-header">📊 SYSTEM STATUS</div>
+        <div class="dashboard" id="dashboard-content"></div>
+    </div>
+
+    <!-- Terminal Panel -->
+    <div class="panel hidden" id="terminal-panel">
+        <div class="panel-header">💻 TERMINAL</div>
+        <div id="terminal"><div id="terminal-output"></div><input id="terminal-input" type="text" placeholder="root@assassin:~$" onkeydown="if(event.key==='Enter')executeTerminal()"></div>
+    </div>
+
+    <!-- Code Editor Panel -->
+    <div class="panel hidden" id="editor-panel">
+        <div class="panel-header">📝 CODE EDITOR</div>
+        <textarea id="code-editor" style="flex:1;background:#000;color:var(--primary);border:1px solid var(--border);padding:10px;font-family:var(--font);font-size:12px;resize:none;" placeholder="// Write your code here..."></textarea>
+        <div class="input-row">
+            <button class="btn" onclick="runCode()">▶ RUN</button>
+            <button class="btn" onclick="saveCode()">💾 SAVE</button>
+            <select id="code-lang" class="btn">
+                <option>javascript</option>
+                <option>python</option>
+                <option>html</option>
+                <option>bash</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Version History Panel -->
+    <div class="panel hidden" id="version-panel">
+        <div class="panel-header">🕒 VERSION HISTORY</div>
+        <div id="version-list" style="padding:10px;overflow-y:auto;"></div>
+    </div>
+</div>
+
+<!-- ═══════════════ ORCHESTRATOR ═══════════════ -->
+<div class="orchestrator">
+    <label style="font-size:11px;font-weight:700;color:var(--primary);">>_ ORCHESTRATE</label>
+    <input id="orch-input" type="text" placeholder="Deploy task to ALL agents..." onkeydown="if(event.key==='Enter')orchestrateAll()">
+    <button class="btn" style="background:var(--primary);color:#000;" onclick="orchestrateAll()">EXECUTE ALL</button>
+    <button class="btn" onclick="switchView('terminal')">💻</button>
+    <button class="btn" onclick="switchView('editor')">📝</button>
+    <button class="btn" onclick="switchView('version')">🕒</button>
+</div>
+
+<!-- ═══════════════ MODALS ═══════════════ -->
+<!-- Preview Modal -->
+<div class="modal" id="preview-overlay"><div class="modal-box" style="width:95%;height:90%;"><button class="btn" onclick="document.getElementById('preview-overlay').classList.remove('show')">✕ CLOSE</button><iframe id="preview-frame" style="width:100%;height:calc(100% - 30px);border:none;"></iframe></div></div>
+
+<!-- Template Modal -->
+<div class="modal" id="template-modal"><div class="modal-box"><h3>📝 PROMPT TEMPLATES</h3><div class="template-list" id="template-list"></div><button class="btn" onclick="closeModal('template-modal')">CLOSE</button></div></div>
+
+<!-- API Key Modal -->
+<div class="modal" id="api-modal"><div class="modal-box"><h3>🔑 API KEY MANAGER</h3><input id="api-key-input" placeholder="API Key"><input id="api-name-input" placeholder="Key Name"><button class="btn" onclick="saveApiKey()">SAVE</button><div id="api-keys-list"></div><button class="btn" onclick="closeModal('api-modal')">CLOSE</button></div></div>
+
+<!-- Schedule Modal -->
+<div class="modal" id="schedule-modal"><div class="modal-box"><h3>⏰ SCHEDULE TASK</h3><input id="schedule-prompt" placeholder="Prompt"><input id="schedule-time" type="datetime-local"><select id="schedule-agent"><option value="claude">CLAUDE</option><option value="hermes">HERMES</option><option value="both">BOTH</option></select><button class="btn" onclick="scheduleTask()">SCHEDULE</button><div id="schedule-list"></div><button class="btn" onclick="closeModal('schedule-modal')">CLOSE</button></div></div>
+
+<!-- Plugin Modal -->
+<div class="modal" id="plugin-modal"><div class="modal-box"><h3>🔌 PLUGIN MARKETPLACE</h3><input id="plugin-url" placeholder="Plugin URL"><input id="plugin-name" placeholder="Plugin Name"><button class="btn" onclick="installPlugin()">INSTALL</button><div id="plugin-list"></div><button class="btn" onclick="closeModal('plugin-modal')">CLOSE</button></div></div>
+
+<!-- Git Modal -->
+<div class="modal" id="git-modal"><div class="modal-box"><h3>🔗 GIT INTEGRATION</h3><input id="git-repo" placeholder="GitHub Repo URL"><input id="git-branch" placeholder="Branch (default: main)"><input id="git-token" placeholder="Personal Access Token"><button class="btn" onclick="gitPush()">PUSH</button><button class="btn" onclick="gitPull()">PULL</button><div id="git-status"></div><button class="btn" onclick="closeModal('git-modal')">CLOSE</button></div></div>
+
+<!-- Collaboration Modal -->
+<div class="modal" id="collab-modal"><div class="modal-box"><h3>👥 COLLABORATION</h3><input id="collab-room" placeholder="Room ID"><button class="btn" onclick="joinRoom()">JOIN</button><button class="btn" onclick="createRoom()">CREATE</button><div id="collab-status"></div><button class="btn" onclick="closeModal('collab-modal')">CLOSE</button></div></div>
+
+<!-- ═══════════════ JAVASCRIPT ═══════════════ -->
+<script>
+// ═══════════════ STATE ═══════════════
+let proxyOn = true, currentView = 'split', currentModel = 'qwen2.5-coder:32b', currentLang = 'en';
+let chatHistory = JSON.parse(localStorage.getItem('assassin_chat_history') || '{"claude":[],"hermes":[]}');
+let apiKeys = JSON.parse(localStorage.getItem('assassin_api_keys') || '{}');
+let plugins = JSON.parse(localStorage.getItem('assassin_plugins') || '[]');
+let schedules = JSON.parse(localStorage.getItem('assassin_schedules') || '[]');
+let versionHistory = JSON.parse(localStorage.getItem('assassin_versions') || '[]');
+let codeFiles = JSON.parse(localStorage.getItem('assassin_code_files') || '{}');
+let totalTokens = parseInt(localStorage.getItem('assassin_total_tokens') || '0');
+let totalRequests = parseInt(localStorage.getItem('assassin_total_requests') || '0');
+let collabRoom = null, wsCollab = null;
+
+const endpoints = {
+    claude: 'http://127.0.0.1:5000/v1/messages',
+    hermes: 'https://prominent-sizing-baked.ngrok-free.dev/api/chat'
+};
+
+const i18n = {
+    en: { claudePlaceholder: '> Enter command for Claude...', hermesPlaceholder: '> Enter command for Hermes...', orchPlaceholder: 'Deploy task to ALL agents...' },
+    bn: { claudePlaceholder: '> ক্লড-কে কমান্ড দিন...', hermesPlaceholder: '> হার্মিস-কে কমান্ড দিন...', orchPlaceholder: 'সব এজেন্টকে কাজ দিন...' },
+    hi: { claudePlaceholder: '> क्लॉड को कमांड दें...', hermesPlaceholder: '> हर्मीस को कमांड दें...', orchPlaceholder: 'सभी एजेंट को काम दें...' },
+    es: { claudePlaceholder: '> Comando para Claude...', hermesPlaceholder: '> Comando para Hermes...', orchPlaceholder: 'Tarea para todos...' }
+};
+
+const templates = [
+    { name: 'DEBUG', prompt: 'Debug this code and explain the issue:\n\n' },
+    { name: 'REVIEW', prompt: 'Review this code for best practices:\n\n' },
+    { name: 'TEST', prompt: 'Write unit tests for this code:\n\n' },
+    { name: 'EXPLAIN', prompt: 'Explain the following concept in simple terms:\n' },
+    { name: 'WEBSITE', prompt: 'Create a modern responsive website for:\n' },
+    { name: 'API', prompt: 'Design a REST API for:\n' },
+];
+
+// ═══════════════ INIT ═══════════════
+function init() {
+    renderTemplates(); renderApiKeys(); renderPlugins(); renderSchedules(); updateDashboard(); renderVersionHistory(); renderCodeFiles();
+    ['claude','hermes'].forEach(a => { document.getElementById(`${a}-chat`).innerHTML = ''; chatHistory[a].forEach(m => addMessage(a, m.role, m.content)); });
+    connectWebSocket();
+    schedules.forEach(s => { if (new Date(s.time) > new Date()) scheduleExecution(s); });
+    applyLang();
+    window.addEventListener('online', () => document.getElementById('claude-status').textContent = '🟢');
+    window.addEventListener('offline', () => document.getElementById('claude-status').textContent = '🔴');
+    if (!navigator.onLine) document.getElementById('claude-status').textContent = '🔴';
+    // Terminal welcome
+    document.getElementById('terminal-output').innerHTML = '<div style="color:var(--primary);">ASSASSIN v1.0 // Type help for commands</div>';
+} init();
+
+// ═══════════════ WEBSOCKET ═══════════════
+let ws;
+function connectWebSocket() { try { ws = new WebSocket('ws://127.0.0.1:5000/ws'); ws.onmessage = e => { const d = JSON.parse(e.data); if (d.agent && d.text) addMessage(d.agent, 'ai', d.text); }; ws.onclose = () => setTimeout(connectWebSocket, 3000); } catch(e) {} }
+
+// ═══════════════ VIEW ═══════════════
+function switchView(v) { currentView = v; ['claude','hermes','dashboard','terminal','editor','version'].forEach(p => document.getElementById(`${p}-panel`).classList.add('hidden')); if (v === 'split') { document.getElementById('claude-panel').classList.remove('hidden'); document.getElementById('hermes-panel').classList.remove('hidden'); } else document.getElementById(`${v}-panel`).classList.remove('hidden'); document.querySelectorAll('.agent-tab').forEach(t => t.classList.remove('active')); if (event && event.target) event.target.classList.add('active'); }
+function toggleProxy() { proxyOn = !proxyOn; document.getElementById('proxy-switch').classList.toggle('on', proxyOn); }
+function changeModel(m) { currentModel = m; updateDashboard(); }
+
+// ═══════════════ i18n ═══════════════
+function setLang(l) { currentLang = l; localStorage.setItem('assassin_lang', l); applyLang(); }
+function applyLang() { const t = i18n[currentLang] || i18n.en; document.getElementById('claude-input').placeholder = t.claudePlaceholder; document.getElementById('hermes-input').placeholder = t.hermesPlaceholder; document.getElementById('orch-input').placeholder = t.orchPlaceholder; }
+
+// ═══════════════ SEND TO AGENT ═══════════════
+async function sendToAgent(agent, customPrompt) {
+    const input = document.getElementById(`${agent}-input`); const prompt = customPrompt || input.value.trim(); if (!prompt) return;
+    addMessage(agent, 'user', prompt); chatHistory[agent].push({ role: 'user', content: prompt }); if (!customPrompt) input.value = '';
+    totalRequests++; updateDashboard();
+    try {
+        let body, headers = { 'Content-Type': 'application/json' };
+        if (agent === 'hermes') body = JSON.stringify({ model: currentModel, messages: [{ role: 'user', content: prompt }], stream: false });
+        else body = JSON.stringify({ model: 'claude-3-opus-20240229', messages: [{ role: 'user', content: prompt }], max_tokens: 2048 });
+        const r = await fetch(endpoints[agent], { method: 'POST', headers, body }), d = await r.json();
+        const text = agent === 'hermes' ? d.message?.content : d.content?.[0]?.text;
+        addMessage(agent, 'ai', text || JSON.stringify(d)); chatHistory[agent].push({ role: 'assistant', content: text });
+        totalTokens += (text || '').length; updateDashboard();
+        if (text && text.includes('<!DOCTYPE html')) { document.getElementById('preview-frame').srcdoc = text; document.getElementById('preview-overlay').classList.add('show'); }
+        if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ agent, text }));
+        if (Notification.permission === 'granted') new Notification(`ASSASSIN: ${agent}`, { body: (text||'').substring(0, 100) });
+        versionHistory.push({ time: new Date().toISOString(), agent, prompt: prompt.substring(0, 50), response: (text||'').substring(0, 50) });
+        if (versionHistory.length > 50) versionHistory.shift();
+        localStorage.setItem('assassin_versions', JSON.stringify(versionHistory)); renderVersionHistory();
+    } catch (e) { addMessage(agent, 'ai', 'ERROR: ' + e.message); }
+    saveState();
+}
+
+// ═══════════════ AGENT CHAINING ═══════════════
+async function chainAgents() {
+    const prompt = document.getElementById('claude-input').value.trim(); if (!prompt) return;
+    addMessage('claude', 'user', prompt); chatHistory.claude.push({ role: 'user', content: prompt }); document.getElementById('claude-input').value = '';
+    try {
+        const r1 = await fetch(endpoints.claude, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'claude-3-opus-20240229', messages: [{ role: 'user', content: prompt }], max_tokens: 2048 }) });
+        const d1 = await r1.json(); const text1 = d1.content?.[0]?.text || ''; addMessage('claude', 'ai', text1); chatHistory.claude.push({ role: 'assistant', content: text1 });
+        addMessage('hermes', 'user', `[FROM CLAUDE] ${text1.substring(0, 500)}`); chatHistory.hermes.push({ role: 'user', content: `[FROM CLAUDE] ${text1.substring(0, 500)}` });
+        const r2 = await fetch(endpoints.hermes, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: currentModel, messages: [{ role: 'user', content: text1.substring(0, 500) }], stream: false }) });
+        const d2 = await r2.json(); const text2 = d2.message?.content || ''; addMessage('hermes', 'ai', text2); chatHistory.hermes.push({ role: 'assistant', content: text2 });
+        totalTokens += (text1.length + text2.length); totalRequests += 2; updateDashboard();
+    } catch(e) { addMessage('claude', 'ai', 'CHAIN ERROR: ' + e.message); }
+    saveState();
+}
+
+// ═══════════════ ORCHESTRATE ALL ═══════════════
+async function orchestrateAll() { const prompt = document.getElementById('orch-input').value.trim(); if (!prompt) return; document.getElementById('orch-input').value = ''; document.getElementById('claude-input').value = prompt; document.getElementById('hermes-input').value = prompt; await Promise.all([sendToAgent('claude'), sendToAgent('hermes')]); }
+
+// ═══════════════ ADD MESSAGE ═══════════════
+function addMessage(agent, role, text) { const chat = document.getElementById(`${agent}-chat`); if (!chat) return; const div = document.createElement('div'); div.className = `msg ${role}`; if (role === 'ai') div.classList.add(`${agent}-msg`); div.innerHTML = (text||'').replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>'); div.innerHTML += `<div class="token-bar"><div class="token-bar-fill" style="width:${Math.min(((text||'').length/500)*100, 100)}%"></div></div>`; chat.appendChild(div); chat.scrollTop = chat.scrollHeight; }
+function saveState() { localStorage.setItem('assassin_chat_history', JSON.stringify(chatHistory)); localStorage.setItem('assassin_total_tokens', totalTokens); localStorage.setItem('assassin_total_requests', totalRequests); }
+
+// ═══════════════ TEMPLATES ═══════════════
+function renderTemplates() { document.getElementById('template-list').innerHTML = templates.map(t => `<span class="template-chip" onclick="document.getElementById('claude-input').value='${t.prompt.replace(/'/g,"\\'")}';closeModal('template-modal')">${t.name}</span>`).join(''); }
+
+// ═══════════════ API KEYS ═══════════════
+function saveApiKey() { const name = document.getElementById('api-name-input').value, key = document.getElementById('api-key-input').value; if(name&&key){ apiKeys[name]=key; localStorage.setItem('assassin_api_keys',JSON.stringify(apiKeys)); renderApiKeys(); } }
+function renderApiKeys() { document.getElementById('api-keys-list').innerHTML = Object.entries(apiKeys).map(([n,k]) => `<div>${n}: ${'•'.repeat(k.length)} <button class="btn" onclick="delete apiKeys['${n}'];localStorage.setItem('assassin_api_keys',JSON.stringify(apiKeys));renderApiKeys()">✕</button></div>`).join(''); }
+
+// ═══════════════ SCHEDULE ═══════════════
+function scheduleTask() { const prompt = document.getElementById('schedule-prompt').value, time = document.getElementById('schedule-time').value, agent = document.getElementById('schedule-agent').value; if(prompt&&time){ const s = { prompt, time, agent, id: Date.now() }; schedules.push(s); localStorage.setItem('assassin_schedules',JSON.stringify(schedules)); renderSchedules(); scheduleExecution(s); } }
+function scheduleExecution(s) { const delay = new Date(s.time) - new Date(); if(delay > 0) setTimeout(() => { if(s.agent==='both'){ document.getElementById('claude-input').value = s.prompt; document.getElementById('hermes-input').value = s.prompt; orchestrateAll(); } else { document.getElementById(`${s.agent}-input`).value = s.prompt; sendToAgent(s.agent); } schedules = schedules.filter(x => x.id !== s.id); localStorage.setItem('assassin_schedules',JSON.stringify(schedules)); renderSchedules(); }, delay); }
+function renderSchedules() { document.getElementById('schedule-list').innerHTML = schedules.map(s => `<div>${new Date(s.time).toLocaleString()} - ${s.agent}: ${s.prompt.substring(0,30)}... <button class="btn" onclick="schedules=schedules.filter(x=>x.id!==${s.id});localStorage.setItem('assassin_schedules',JSON.stringify(schedules));renderSchedules()">✕</button></div>`).join(''); }
+
+// ═══════════════ PLUGINS ═══════════════
+function installPlugin() { const url = document.getElementById('plugin-url').value, name = document.getElementById('plugin-name').value; if(url&&name){ plugins.push({url,name}); localStorage.setItem('assassin_plugins',JSON.stringify(plugins)); renderPlugins(); } }
+function renderPlugins() { document.getElementById('plugin-list').innerHTML = plugins.map(p => `<div>${p.name} <button class="btn" onclick="plugins=plugins.filter(x=>x.url!=='${p.url}');localStorage.setItem('assassin_plugins',JSON.stringify(plugins));renderPlugins()">✕</button></div>`).join(''); }
+
+// ═══════════════ DASHBOARD ═══════════════
+function updateDashboard() { document.getElementById('dashboard-content').innerHTML = `<div class="stat-card"><h4>REQUESTS</h4><div class="val">${totalRequests}</div></div><div class="stat-card"><h4>TOKENS</h4><div class="val">${totalTokens}</div></div><div class="stat-card"><h4>PLUGINS</h4><div class="val">${plugins.length}</div></div><div class="stat-card"><h4>SCHEDULED</h4><div class="val">${schedules.length}</div></div><div class="stat-card"><h4>API KEYS</h4><div class="val">${Object.keys(apiKeys).length}</div></div><div class="stat-card"><h4>MODEL</h4><div class="val">${currentModel.split(':')[1]}</div></div><div class="stat-card"><h4>FILES</h4><div class="val">${Object.keys(codeFiles).length}</div></div><div class="stat-card"><h4>VERSIONS</h4><div class="val">${versionHistory.length}</div></div>`; }
+
+// ═══════════════ VERSION HISTORY ═══════════════
+function renderVersionHistory() { const el = document.getElementById('version-list'); if (!el) return; el.innerHTML = versionHistory.slice(-20).reverse().map(v => `<div style="font-size:10px;margin-bottom:4px;"><b>${new Date(v.time).toLocaleTimeString()}</b> [${v.agent}] ${v.prompt} → ${v.response}</div>`).join(''); }
+
+// ═══════════════ CODE EDITOR ═══════════════
+function runCode() { const code = document.getElementById('code-editor').value; const lang = document.getElementById('code-lang').value; if (lang === 'html') { document.getElementById('preview-frame').srcdoc = code; document.getElementById('preview-overlay').classList.add('show'); } else if (lang === 'javascript') { try { eval(code); } catch(e) { alert('Error: ' + e.message); } } else { addMessage('claude', 'user', `Run this ${lang} code:\n\`\`\`${lang}\n${code}\n\`\`\``); sendToAgent('claude'); } }
+function saveCode() { const name = prompt('File name:'); if (name) { codeFiles[name] = document.getElementById('code-editor').value; localStorage.setItem('assassin_code_files', JSON.stringify(codeFiles)); renderCodeFiles(); } }
+function renderCodeFiles() { Object.keys(codeFiles).map(f => `<button class="btn" onclick="document.getElementById('code-editor').value=codeFiles['${f}']">${f}</button>`).join(''); }
+
+// ═══════════════ TERMINAL ═══════════════
+function executeTerminal() { const input = document.getElementById('terminal-input'); const cmd = input.value.trim(); if (!cmd) return; document.getElementById('terminal-output').innerHTML += `<div><span style="color:var(--primary);">root@assassin:~$</span> ${cmd}</div>`; input.value = ''; addMessage('claude', 'user', `EXEC: ${cmd}`); sendToAgent('claude', `EXEC: ${cmd}`); }
+
+// ═══════════════ GIT ═══════════════
+async function gitPush() { const repo = document.getElementById('git-repo').value; const branch = document.getElementById('git-branch').value || 'main'; if (!repo) return alert('Enter repo URL'); document.getElementById('git-status').textContent = 'PUSHING...'; addMessage('claude', 'user', `GIT PUSH to ${repo}`); await sendToAgent('claude', `EXEC: cd ~/projects && git add . && git commit -m "ASSASSIN update" && git push origin ${branch}`); document.getElementById('git-status').textContent = 'PUSH COMPLETE'; }
+async function gitPull() { const repo = document.getElementById('git-repo').value; const branch = document.getElementById('git-branch').value || 'main'; document.getElementById('git-status').textContent = 'PULLING...'; addMessage('claude', 'user', `GIT PULL from ${repo}`); await sendToAgent('claude', `EXEC: cd ~/projects && git pull origin ${branch}`); document.getElementById('git-status').textContent = 'PULL COMPLETE'; }
+
+// ═══════════════ COLLAB ═══════════════
+function createRoom() { collabRoom = 'room-' + Math.random().toString(36).substring(2, 10); document.getElementById('collab-status').textContent = `ROOM: ${collabRoom}`; connectCollab(); }
+function joinRoom() { collabRoom = document.getElementById('collab-room').value; if (collabRoom) { document.getElementById('collab-status').textContent = `JOINED: ${collabRoom}`; connectCollab(); } }
+function connectCollab() { if (wsCollab) wsCollab.close(); try { wsCollab = new WebSocket(`ws://127.0.0.1:5000/collab/${collabRoom}`); wsCollab.onmessage = e => { const d = JSON.parse(e.data); if (d.agent && d.text) addMessage(d.agent, 'ai', `[COLLAB] ${d.text}`); }; } catch(e) {} }
+
+// ═══════════════ UTILS ═══════════════
+function openModal(id) { document.getElementById(id).classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+function saveChat() { const b = new Blob([JSON.stringify(chatHistory)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `assassin-chat-${new Date().toISOString()}.json`; a.click(); }
+function loadChat() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json'; i.onchange = e => { const r = new FileReader(); r.onload = () => { chatHistory = JSON.parse(r.result); ['claude','hermes'].forEach(a => { document.getElementById(`${a}-chat`).innerHTML = ''; chatHistory[a].forEach(m => addMessage(a, m.role, m.content)); }); saveState(); }; r.readAsText(e.target.files[0]); }; i.click(); }
+function uploadMedia(input) { [...input.files].forEach(f => { const r = new FileReader(); r.onload = () => { addMessage('claude', 'user', `[IMG: ${f.name}]`); addMessage('hermes', 'user', `[IMG: ${f.name}]`); }; r.readAsDataURL(f); }); }
+function uploadAudio(input) { [...input.files].forEach(f => { addMessage('claude', 'user', `[AUDIO: ${f.name}]`); addMessage('hermes', 'user', `[AUDIO: ${f.name}]`); }); }
+function togglePreview() { document.getElementById('preview-overlay').classList.toggle('show'); }
+function startVoice() { const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SpeechRecognition) return; const rec = new SpeechRecognition(); rec.lang = currentLang === 'bn' ? 'bn-BD' : currentLang === 'hi' ? 'hi-IN' : currentLang === 'es' ? 'es-ES' : 'en-US'; rec.onresult = e => { document.getElementById('claude-input').value = e.results[0][0].transcript; document.getElementById('hermes-input').value = e.results[0][0].transcript; }; rec.start(); }
+function speakLast() { const txt = chatHistory.claude.slice(-1)[0]?.content || chatHistory.hermes.slice(-1)[0]?.content || ''; if (txt) { const u = new SpeechSynthesisUtterance(txt); speechSynthesis.speak(u); } }
+function exportPDF() { window.print(); }
+if (Notification.permission === 'default') Notification.requestPermission();
+</script>
+</body>
+</html>
